@@ -1,60 +1,49 @@
-# Big Data & Machine Learning with Apache Spark
+# Big Data with Apache Spark: Clinical Trials Analysis and a Game Recommender
 
-## Overview
-This project consists of three major tasks leveraging **Apache Spark** for large-scale data processing, machine learning, and distributed computing.
+Coursework for the **Big Data Tools and Techniques** module of my MSc Data Science at the University of Salford (February–April 2024). Everything runs in PySpark on **Databricks**.
 
-1. **Data Processing with Spark DataFrames**
-2. **Machine Learning with Spark MLlib**
-3. **Apache Spark RDD Operations**
+The repo has three notebooks. Two answer the same analysis questions on a clinical trials dataset in two different ways, with **RDDs** and with **DataFrames**. The third builds a **game recommender** with Spark MLlib.
 
-Each task demonstrates how to efficiently handle and analyse large datasets using **Spark's distributed computing framework**.
+## 1. Clinical trials analysis: RDDs and DataFrames
 
-## Task 1: Data Processing with Spark DataFrames
-- **Objective**: Perform large-scale **data cleaning, transformation, and aggregation** using **Spark DataFrames**.
-- **Key Features**:
-  - Data ingestion from structured sources.
-  - SQL-like transformations and aggregations.
-  - Performance optimisations via partitioning and caching.
-- **Results**: Efficient data manipulation and querying using Spark DataFrames.
+**Data:** the 2023 clinical trials dataset (483,420 records after cleaning) and a list of pharmaceutical companies.
 
-## Task 2: Machine Learning with Spark MLlib
-- **Objective**: Build and evaluate **machine learning models** on large datasets using **Apache Spark MLlib**.
-- **Key Features**:
-  - Feature selection and normalisation.
-  - Model training: **Logistic Regression, Decision Trees, Random Forest, Gradient Boosting**.
-  - Hyperparameter tuning using **Grid Search and Cross-Validation**.
-- **Results**: Trained scalable ML models with optimised parameters and performance evaluation.
+**Cleaning:** removed the header and trailing delimiters, split the tab-separated rows, and dropped the 2 malformed rows that didn't have 14 fields.
 
-## Task 3: Apache Spark RDD Operations
-- **Objective**: Understand **RDD transformations and actions** to process big data efficiently.
-- **Key Features**:
-  - Creating RDDs and understanding partitioning.
-  - Transformations: `map()`, `filter()`, `flatMap()`, `reduceByKey()`.
-  - Actions: `collect()`, `count()`, `reduce()`.
-- **Results**: Improved data processing speed using **parallel computing and distributed execution**.
+| Question | Result |
+|---|---|
+| Distinct studies | 481,100 |
+| Most common study types | Interventional (371,382), Observational (110,221), Expanded access (928) |
+| Top 5 conditions | Healthy (9,731), Breast cancer (7,502), Obesity (6,549), Stroke (4,072), Hypertension (4,020) |
+| Top sponsors that aren't pharmaceutical companies | National Cancer Institute (3,410), Assiut University (3,335), Cairo University (3,023) |
+| Studies completed each month in 2023 | Highest in June (1,619), lowest in November (909) |
 
-## Requirements
-- **Apache Spark** (Standalone or on a cluster)
-- **Python 3.x** with `pyspark`
-- Libraries: `pandas`, `numpy`, `matplotlib`, `seaborn`
+Each answer has a Matplotlib or Seaborn chart. The DataFrame notebook also calculates the duration of each study, and the RDD notebook counts studies by status.
 
-## Usage
-1. Open the relevant Jupyter Notebooks:
-   - `Mohammed-Adnan-Englampurath_Dataframe.ipynb`
-   - `Mohammed-Adnan-Englampurath_ML.ipynb`
-   - `Mohammed-Adnan-Englampurath_RDD.ipynb`
-2. Execute the notebooks step by step to **process data, train models, and evaluate performance**.
-3. Analyse insights through **visualisations and Spark queries**.
+- `Mohammed-Adnan-Englampurath_RDD.ipynb`: `map`, `filter`, `flatMap`, `reduceByKey`, `subtract`, `countByValue`
+- `Mohammed-Adnan-Englampurath_Dataframe.ipynb`: a defined schema, `groupBy`, `explode`, joins, `datediff`
 
-## Results
-- **Efficiently processed large datasets** using **Spark DataFrames & RDDs**.
-- **Built scalable machine learning models** with **MLlib**.
-- **Optimised performance** using **partitioning, caching, and distributed computing**.
+**Limitation:** the sponsor question matches company names exactly, so a few pharmaceutical companies (Novartis Pharmaceuticals, for example) still appear in the RDD version's list. Matching on cleaned or partial names would fix that.
 
-## References
-- **Apache Spark Official Documentation**: [https://spark.apache.org/](https://spark.apache.org/)
-- **Machine Learning with MLlib**: [https://spark.apache.org/mllib/](https://spark.apache.org/mllib/)
-- **RDD Programming Guide**: [https://spark.apache.org/docs/latest/rdd-programming-guide.html](https://spark.apache.org/docs/latest/rdd-programming-guide.html)
+## 2. Game recommender with Spark MLlib (ALS)
 
----
+**Data:** the Steam 200k dataset (200,000 user–game records: purchases, and hours played).
 
+- Gave each game a numeric ID and kept the **play** records (70,489), using hours played as the rating
+- Trained an **Alternating Least Squares (ALS)** collaborative-filtering model
+- Tuned rank and regularisation with `ParamGridBuilder` and `TrainValidationSplit`. Best model: rank 25, regParam 0.8
+- Evaluated with **RMSE** on a held-out test set: **216.6 hours**, down from 223.6 before tuning
+- Produced the top 6 game recommendations for every user and a lookup function for a single user
+- Tracked runs with MLflow autologging
+
+**What I'd change:** hours played is implicit feedback with a very long tail, which is why the RMSE is so large. ALS's implicit-feedback mode (`implicitPrefs=True`) or a log transform of hours played would suit this data better, together with ranking metrics instead of RMSE.
+
+- `Mohammed-Adnan-Englampurath_ML.ipynb`
+
+## Tech stack
+
+PySpark · Spark SQL and DataFrames · RDDs · MLlib (ALS) · Databricks · MLflow · Matplotlib · Seaborn
+
+## Running it
+
+Import the notebooks into Databricks and upload the source files to `/FileStore/tables/`. The clinical trials and pharma files are zipped, and the notebooks unzip them. The datasets aren't included in this repo.
